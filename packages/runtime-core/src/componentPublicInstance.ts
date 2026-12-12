@@ -112,10 +112,34 @@ type MixinToOptionTypes<T> =
     any,
     any
   >
-    ? OptionTypesType<P & {}, B & {}, D & {}, C & {}, M & {}, Defaults & {}> &
-        IntersectionMixin<Mixin> &
-        IntersectionMixin<Extends>
+    ? MergeMixinOptions<
+        P,
+        B,
+        D,
+        C,
+        M,
+        Defaults,
+        IntersectionMixin<Mixin> & IntersectionMixin<Extends>
+      >
     : never
+
+type MergeMixinOptions<
+  P,
+  B,
+  D,
+  C extends ComputedOptions,
+  M extends MethodOptions,
+  Defaults,
+  Inherited,
+> = OptionTypesType<
+  Omit<UnwrapMixinsType<Inherited, 'P'>, keyof P> & P & {},
+  B & {},
+  D & {},
+  C & {},
+  M & {},
+  Omit<UnwrapMixinsType<Inherited, 'Defaults'>, keyof P> & Defaults & {}
+> &
+  Omit<Inherited, 'P' | 'Defaults'>
 
 // ExtractMixin(map type) is used to resolve circularly references
 type ExtractMixin<T> = {
@@ -235,14 +259,16 @@ export type CreateComponentPublicInstanceWithMixins<
   Provide extends ComponentProvideOptions = ComponentProvideOptions,
   // mixin inference
   PublicMixin = IntersectionMixin<Mixin> & IntersectionMixin<Extends>,
-  PublicP = UnwrapMixinsType<PublicMixin, 'P'> & EnsureNonVoid<P>,
+  // Explicit component props take precedence over inherited props.
+  PublicP = Omit<UnwrapMixinsType<PublicMixin, 'P'>, keyof P> &
+    EnsureNonVoid<P>,
   PublicB = UnwrapMixinsType<PublicMixin, 'B'> & EnsureNonVoid<B>,
   PublicD = UnwrapMixinsType<PublicMixin, 'D'> & EnsureNonVoid<D>,
   PublicC extends ComputedOptions = UnwrapMixinsType<PublicMixin, 'C'> &
     EnsureNonVoid<C>,
   PublicM extends MethodOptions = UnwrapMixinsType<PublicMixin, 'M'> &
     EnsureNonVoid<M>,
-  PublicDefaults = UnwrapMixinsType<PublicMixin, 'Defaults'> &
+  PublicDefaults = Omit<UnwrapMixinsType<PublicMixin, 'Defaults'>, keyof P> &
     EnsureNonVoid<Defaults>,
 > = ComponentPublicInstance<
   PublicP,

@@ -757,6 +757,80 @@ describe('with extends', () => {
   ;<MyComponent aP1={3} />
 })
 
+describe('overriding inherited props', () => {
+  const Base = defineComponent({
+    props: {
+      help: String,
+      link: String,
+    },
+  })
+
+  const WithMixin = defineComponent({
+    mixins: [Base],
+    props: {
+      link: Boolean,
+    },
+    setup(props) {
+      expectType<boolean>(props.link)
+      expectType<string | undefined>(props.help)
+      props.help?.toUpperCase()
+    },
+    mounted() {
+      expectType<boolean>(this.link)
+      expectType<string | undefined>(this.help)
+      expectType<boolean>(this.$props.link)
+      this.help?.toUpperCase()
+    },
+  })
+
+  const WithExtends = defineComponent({
+    extends: Base,
+    props: {
+      link: Number,
+    },
+    setup(props) {
+      expectType<number | undefined>(props.link)
+      props.link?.toFixed()
+    },
+    mounted() {
+      expectType<number | undefined>(this.link)
+      expectType<number | undefined>(this.$props.link)
+      expectType<string | undefined>(this.help)
+      this.link?.toFixed()
+    },
+  })
+
+  expectType<JSX.Element>(<WithMixin link help="help" />)
+  expectType<JSX.Element>(<WithExtends link={42} help="help" />)
+  // @ts-expect-error inherited type is overridden
+  ;<WithMixin link="inherited" />
+  // @ts-expect-error inherited type is overridden
+  ;<WithExtends link="inherited" />
+
+  const WithInheritedDefault = defineComponent({
+    props: {
+      link: { type: String, default: 'inherited' },
+    },
+  })
+  const WithRequiredOverride = defineComponent({
+    extends: WithInheritedDefault,
+    props: {
+      link: { type: Number, required: true },
+    },
+  })
+  expectType<JSX.Element>(<WithRequiredOverride link={42} />)
+  // @ts-expect-error the inherited default does not make the override optional
+  ;<WithRequiredOverride />
+
+  const WithNestedMixin = defineComponent({
+    mixins: [WithMixin],
+    mounted() {
+      this.help?.toUpperCase()
+    },
+  })
+  expectType<JSX.Element>(<WithNestedMixin link help="help" />)
+})
+
 describe('extends with mixins', () => {
   const Mixin = defineComponent({
     emits: ['bar'],
